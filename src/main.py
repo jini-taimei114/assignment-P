@@ -42,13 +42,8 @@ while running:
                         print("悔棋成功！")
                     else:
                         print("无法悔棋！")
-                elif game_mode == 2:  # 人机模式
-                    undo_count = 0
-                    if logic.undo():
-                        undo_count += 1
-                    if logic.current_turn == 2 and logic.undo():
-                        undo_count += 1
-                    if undo_count > 0:
+                elif game_mode == 2:  # 人机模式：退到又轮到玩家（黑）为止
+                    if logic.undo_until(1) > 0:
                         print("悔棋成功！")
                     else:
                         print("无法悔棋！")
@@ -82,6 +77,9 @@ while running:
                     # 如果游戏已经结束，点击无效
                     if not logic.has_valid_move(1) and not logic.has_valid_move(2):
                         continue
+                    # 人机模式下白棋归电脑：同一帧里的第二次点击不能替电脑落子
+                    if game_mode == 2 and logic.current_turn == 2:
+                        continue
                     mouse_x, mouse_y = event.pos
                     c = mouse_x // SIZE
                     r = mouse_y // SIZE
@@ -90,7 +88,7 @@ while running:
                             logic.save_history()
                             logic.flip_pieces(r, c, logic.current_turn)
                             logic.end_turn_processing(logic.current_turn)
-    if game_state == "PLAYING" and game_mode == 2 and logic.current_turn == 2:
+    if game_state == "PLAYING" and game_mode == 2 and logic.current_turn == 2 and not logic.game_over():
         ui.draw_board(screen, logic.current_turn)
         pygame.display.flip() # 先变再思考
         pygame.time.delay(500) # 假装思考，避免连续pass时迅速填满
@@ -101,8 +99,7 @@ while running:
         elif level == 3:
             best_move = ai.get_best_move3(2, 2)
         elif level == 4:
-            best_move = ai.get_best_move4(6, 2) # 注意到此处将4改成5时，ai反而弱了很多，与预期的深度增加难度增加不符合。
-            # 经查询知此现象与奇偶效应有关 将深度改为6时，https://125tiantian.github.io/othello/ 经测试，与该网址最高难度ai对局（我方执白）取胜。
+            best_move = ai.get_best_move4(6, 2)  # 困难模式搜索6层，试玩感受和对照实验见测试报告2
         else:
             best_move = None
         if best_move is not None:
